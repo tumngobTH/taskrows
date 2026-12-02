@@ -62,6 +62,7 @@ export default function ListColumn({ group }: { group: Group }) {
     >
       <header className="list-header" ref={setActivatorNodeRef} {...attributes} {...listeners}>
         <span className="list-title">{group.title}</span>
+        <span className="list-count">{members.reduce((n, m) => n + m.tree.reduce((k, x) => k + 1 + x.children.length, 0), 0)}</span>
         {headerAccounts.map((id) => (
           <span key={id} className="dot" style={{ background: colorOf(id) }} />
         ))}

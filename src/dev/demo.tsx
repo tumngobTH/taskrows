@@ -12,6 +12,7 @@ import type { TasksApi } from "../api/tasksApi";
 import type { SyncEngine } from "../sync/syncEngine";
 import type { Account, Task, TaskList } from "../types";
 import "../styles/global.css";
+import "../styles/controls.css";
 
 const day = (n: number) => new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + n)).toISOString();
 const accounts: Account[] = [

@@ -4,6 +4,7 @@ import { useTaskStore } from "../store/store";
 import { dueState, formatDue, todayYmd } from "../lib/dates";
 import { listKey, taskKey } from "../lib/ids";
 import { taskDndId, type DndData } from "../dnd/BoardDnd";
+import Checkbox from "./Checkbox";
 import InlineTitle from "./InlineTitle";
 import TaskMenu from "./TaskMenu";
 import type { Task } from "../types";
@@ -30,7 +31,7 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
   });
   // Pointer drag starts from anywhere on the row except interactive controls; keyboard drag stays on the grip.
   const onRowPointerDown = (e: React.PointerEvent<HTMLLIElement>) => {
-    if ((e.target as HTMLElement).closest("input, textarea, button, select, [contenteditable]")) return;
+    if ((e.target as HTMLElement).closest("input, textarea, button, select, [contenteditable], .check")) return;
     listeners?.onPointerDown?.(e);
   };
   return (
@@ -51,14 +52,7 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
           ⋮⋮
         </span>
       )}
-      <input
-        type="checkbox"
-        checked={done}
-        disabled={pending}
-        aria-label={task.title}
-        onChange={() => void toggleComplete(key)}
-      />
-      {dotColor && <span className="dot" style={{ background: dotColor }} />}
+      <Checkbox checked={done} disabled={pending} label={task.title} color={dotColor} onChange={() => void toggleComplete(key)} />
       {pending || done ? (
         <span className="title">{task.title}</span>
       ) : (

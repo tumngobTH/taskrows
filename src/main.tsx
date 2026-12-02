@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { bootstrap } from "./app/bootstrap";
 import "./styles/global.css";
+import "./styles/controls.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 bootstrap()
