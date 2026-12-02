@@ -74,7 +74,7 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
         >
           {task.title}
         </span>
-        <FieldPills fields={fields} />
+        <FieldPills fields={fields} hideProject={grouped} />
       </div>
       {task.due && !done && (
         <span className="due" data-due={dueState(task.due, today)}>

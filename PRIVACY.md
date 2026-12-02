@@ -28,6 +28,7 @@ TaskRows does not access contacts, calendar, Drive, Gmail, location, or any othe
 ## 4. Where the information is stored
 
 - **Task cache:** `%APPDATA%\com.kim.taskrows\cache.json`, so the app starts instantly and works offline. Account labels in `%APPDATA%\com.kim.taskrows\accounts.json`.
+- **Custom fields:** the optional Assignee and Project labels you add to tasks are saved only in `%APPDATA%\com.kim.taskrowsields.json`. They are never sent to Google or anyone else.
 - **Credentials:** OAuth refresh tokens and the OAuth client ID/secret you entered are stored in Windows Credential Manager under the service name `taskrows`. Access tokens live in memory only.
 - Nothing is stored anywhere other than your own computer and your own Google account.
 

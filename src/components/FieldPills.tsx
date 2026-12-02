@@ -9,13 +9,14 @@ const initials = (name: string) =>
     .join("");
 
 /** Small project and assignee pills for a task row. */
-export default function FieldPills({ fields }: { fields?: FieldValues }) {
-  if (!fields || (!fields.project && !fields.assignee)) return null;
+export default function FieldPills({ fields, hideProject }: { fields?: FieldValues; hideProject?: boolean }) {
+  const project = hideProject ? undefined : fields?.project;
+  if (!fields || (!project && !fields.assignee)) return null;
   return (
     <div className="meta">
-      {fields.project && (
-        <span className="pill project" style={{ "--hue": hueOf(fields.project) } as React.CSSProperties} title={`Project: ${fields.project}`}>
-          {fields.project}
+      {project && (
+        <span className="pill project" style={{ "--hue": hueOf(project) } as React.CSSProperties} title={`Project: ${project}`}>
+          {project}
         </span>
       )}
       {fields.assignee && (

@@ -39,6 +39,7 @@ footer{margin-top:3em;color:#666;font-size:14px}
 <h2>4. Where the information is stored</h2>
 <ul>
 <li><strong>Task cache:</strong> a copy of your lists and tasks is saved on your computer in <code>%APPDATA%\com.kim.taskrows\cache.json</code> so the app can start instantly and work offline. Account labels (email, colour) are saved in <code>%APPDATA%\com.kim.taskrows\accounts.json</code>.</li>
+<li><strong>Custom fields:</strong> the optional Assignee and Project labels you add to tasks are saved only in <code>%APPDATA%\com.kim.taskrowsields.json</code>. They are never sent to Google or anyone else.</li>
 <li><strong>Credentials:</strong> OAuth refresh tokens, and the OAuth client ID and secret you entered, are stored in Windows Credential Manager under the service name <code>taskrows</code>. Short-lived access tokens are held in memory only and discarded when the app closes.</li>
 <li>Nothing is stored anywhere other than your own computer and your own Google account.</li>
 </ul>
