@@ -69,7 +69,7 @@ const fake = {
 
 const store = createTaskStore({
   api: fake,
-  persist: { saveLayout: async () => {}, saveCache: async () => {}, saveAccounts: async () => {}, saveSettings: async () => {} } as never,
+  persist: { saveLayout: async () => {}, saveCache: async () => {}, saveAccounts: async () => {}, saveSettings: async () => {}, saveFields: async () => {}, loadFields: async () => ({ version: 1, tasks: {} }) } as never,
 });
 setAppStore(store);
 const theme = new URLSearchParams(location.search).get("theme");
@@ -77,6 +77,15 @@ store.getState().hydrate(null, null, theme ? ({ theme } as never) : null, accoun
 store.getState().setLists("acc1", lists.filter((l) => l.accountId === "acc1"));
 store.getState().setLists("acc2", lists.filter((l) => l.accountId === "acc2"));
 for (const l of lists) store.getState().applyListTasks(`${l.accountId}:${l.id}`, seed.filter((t) => t.accountId === l.accountId && t.listId === l.id), true);
+const setF = (title: string, v: { project?: string; assignee?: string }) => {
+  const t = seed.find((x) => x.title === title);
+  if (t) store.getState().setTaskFields(`${t.accountId}:${t.id}`, v);
+};
+setF("Reply to Anna about the venue", { project: "Offsite", assignee: "Kim" });
+setF("Book dentist", { project: "Health" });
+setF("Draft Q1 roadmap", { project: "Planning", assignee: "Ann Lee" });
+setF("Review pull requests", { project: "Planning", assignee: "Bob" });
+setF("Prepare the weekly review", { project: "Planning" });
 store.setState({ writesEnabled: true, sync: { phase: "idle", backoffMs: 0, lastSyncAt: Date.now() } });
 applySettings(store.getState().settings);
 const engine = { syncNow: async () => {}, pause() {}, resume() {}, start: async () => {}, stop() {} } as unknown as SyncEngine;

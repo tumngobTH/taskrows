@@ -3,7 +3,9 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTaskStore } from "../store/store";
-import { buildTree, splitCompleted, tasksOfList } from "../sync/merge";
+import { buildTree, splitCompleted, tasksOfList, type TreeNode } from "../sync/merge";
+import { useUi } from "../store/ui";
+import { matchesProject, NO_PROJECT } from "../fields/fields";
 import { isMergedKey, parseListKey, taskKey } from "../lib/ids";
 import { RowIdContext, columnDndId, memberDndId, slotDndId, taskDndId, type DndData } from "../dnd/BoardDnd";
 import CompletedSection from "./CompletedSection";
@@ -24,10 +26,28 @@ function MemberDrop({ listKey, className, children }: { listKey: ListKey; classN
   );
 }
 
+/** Top-level tasks grouped by project (alphabetical, "No project" last), keeping position order inside each group. */
+function byProject(tree: TreeNode[], fields: Record<string, { project?: string }>): { name: string; nodes: TreeNode[] }[] {
+  const groups = new Map<string, { name: string; nodes: TreeNode[] }>();
+  for (const n of tree) {
+    const p = fields[taskKey(n.task.accountId, n.task.id)]?.project;
+    const id = p ? p.toLocaleLowerCase() : NO_PROJECT;
+    const g = groups.get(id) ?? { name: p ?? NO_PROJECT, nodes: [] };
+    g.nodes.push(n);
+    groups.set(id, g);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === NO_PROJECT ? 1 : b === NO_PROJECT ? -1 : a.localeCompare(b)))
+    .map(([, g]) => g);
+}
+
 export default function ListColumn({ group }: { group: Group }) {
   const tasks = useTaskStore((s) => s.tasks);
   const accounts = useTaskStore((s) => s.accounts);
   const showCompleted = useTaskStore((s) => s.settings.showCompleted);
+  const fields = useTaskStore((s) => s.fields);
+  const projectFilter = useUi((s) => s.projectFilter);
+  const grouped = useUi((s) => s.groupByProject);
   const merged = isMergedKey(group.key);
   const colorOf = (accountId: string) => accounts.find((a) => a.id === accountId)?.color ?? "#888";
   const headerAccounts = [...new Set(group.accountIds)];
@@ -35,10 +55,19 @@ export default function ListColumn({ group }: { group: Group }) {
   const members = useMemo(
     () =>
       group.members.map((m) => {
-        const { open, done } = splitCompleted(tasksOfList(tasks, m).filter((t) => !t.deleted));
+        const split = splitCompleted(tasksOfList(tasks, m).filter((t) => !t.deleted));
+        const own = (t: Task) => matchesProject(fields, taskKey(t.accountId, t.id), projectFilter);
+        let open = split.open;
+        if (projectFilter !== null) {
+          // A subtask follows its parent: the parent's project decides.
+          const ids = new Set(open.map((t) => t.id));
+          const tops = new Set(open.filter((t) => (!t.parent || !ids.has(t.parent)) && own(t)).map((t) => t.id));
+          open = open.filter((t) => tops.has(t.id) || (t.parent !== undefined && tops.has(t.parent)));
+        }
+        const done = projectFilter === null ? split.done : split.done.filter(own);
         return { key: m, accountId: parseListKey(m).accountId, tree: buildTree(open), done };
       }),
-    [group.members, tasks],
+    [group.members, tasks, fields, projectFilter],
   );
 
   const done = members.flatMap((m) => m.done);
@@ -74,14 +103,19 @@ export default function ListColumn({ group }: { group: Group }) {
             <MemberDrop key={m.key} listKey={m.key} className={`member${i > 0 ? " divided" : ""}`}>
               <ul>
                 <SortableContext items={dndIds(m.tree.map((n) => n.task))} strategy={verticalListSortingStrategy}>
-                  {m.tree.map(({ task, children }) => (
-                    <Fragment key={task.id}>
-                      <TaskItem task={task} depth={0} dotColor={dot} />
-                      <SortableContext items={dndIds(children)} strategy={verticalListSortingStrategy}>
-                        {children.map((c) => (
-                          <TaskItem key={c.id} task={c} depth={1} dotColor={dot} />
-                        ))}
-                      </SortableContext>
+                  {(grouped ? byProject(m.tree, fields.tasks) : [{ name: null, nodes: m.tree }]).map((g) => (
+                    <Fragment key={g.name ?? "all"}>
+                      {g.name !== null && <li className="group-head">{g.name === NO_PROJECT ? "No project" : g.name}</li>}
+                      {g.nodes.map(({ task, children }) => (
+                        <Fragment key={task.id}>
+                          <TaskItem task={task} depth={0} dotColor={dot} />
+                          <SortableContext items={dndIds(children)} strategy={verticalListSortingStrategy}>
+                            {children.map((c) => (
+                              <TaskItem key={c.id} task={c} depth={1} dotColor={dot} />
+                            ))}
+                          </SortableContext>
+                        </Fragment>
+                      ))}
                     </Fragment>
                   ))}
                 </SortableContext>

@@ -11,11 +11,44 @@ interface Ui {
   modal: ModalState;
   open(m: Exclude<ModalState, null>): void;
   close(): void;
+  /** null = all tasks, NO_PROJECT = tasks without a project, else a project name. */
+  projectFilter: string | null;
+  setProjectFilter(p: string | null): void;
+  groupByProject: boolean;
+  setGroupByProject(g: boolean): void;
 }
 
-/** Which modal is showing. Kept apart from the task store: it is view state, never persisted. */
+const store = {
+  get(k: string): string | null {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k: string, v: string | null) {
+    try {
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch {
+      /* storage unavailable */
+    }
+  },
+};
+
+/** View state (open modal, project filter, grouping). Never synced; the filter and grouping survive restarts via localStorage. */
 export const useUi = create<Ui>()((set) => ({
   modal: null,
   open: (modal) => set({ modal }),
   close: () => set({ modal: null }),
+  projectFilter: store.get("taskrows.projectFilter"),
+  setProjectFilter: (p) => {
+    store.set("taskrows.projectFilter", p);
+    set({ projectFilter: p });
+  },
+  groupByProject: store.get("taskrows.groupByProject") === "1",
+  setGroupByProject: (g) => {
+    store.set("taskrows.groupByProject", g ? "1" : null);
+    set({ groupByProject: g });
+  },
 }));

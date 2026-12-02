@@ -91,4 +91,14 @@ describe("NewTaskModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     await waitFor(() => expect(calls[0].slice(0, 2)).toEqual(["a1", "new1"]));
   });
+
+  it("passes Project and Assignee to the new task", async () => {
+    const { store } = setup();
+    render(<NewTaskModal onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Task"), { target: { value: "Plan" } });
+    fireEvent.change(screen.getByLabelText("Project"), { target: { value: "Web" } });
+    fireEvent.change(screen.getByLabelText("Assignee"), { target: { value: "Bob" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(store.getState().fields.tasks["a1:srv"]).toEqual({ project: "Web", assignee: "Bob" }));
+  });
 });

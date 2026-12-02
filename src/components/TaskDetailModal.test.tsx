@@ -142,4 +142,26 @@ describe("TaskDetailModal", () => {
     });
     await waitFor(() => expect(closed).toBe(true));
   });
+
+  it("Project and Assignee save locally without any Google call", async () => {
+    const { api, store } = setup();
+    let closed = false;
+    render(<TaskDetailModal taskKey="a1:t1" onClose={() => (closed = true)} />);
+    fireEvent.change(screen.getByLabelText("Project"), { target: { value: " Website " } });
+    fireEvent.change(screen.getByLabelText("Assignee"), { target: { value: "Ann" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(closed).toBe(true));
+    expect(store.getState().fields.tasks["a1:t1"]).toEqual({ project: "Website", assignee: "Ann" });
+    expect(api.patchTask).not.toHaveBeenCalled();
+  });
+
+  it("Project and Assignee can be saved while Google writes are still off", async () => {
+    const { store } = setup();
+    store.setState({ writesEnabled: false });
+    render(<TaskDetailModal taskKey="a1:t1" onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Project"), { target: { value: "Web" } });
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "changed" } });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
 });

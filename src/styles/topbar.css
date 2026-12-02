@@ -4,3 +4,6 @@
 .brand-mark i { display: block; width: 10px; height: 2px; background: #fff; border-radius: 2px; box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff; }
 .topbar .spacer { flex: 1; }
 .btn .kbd { font-size: 0.75em; opacity: 0.75; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; margin-left: 4px; }
+.topbar .filter { display: flex; align-items: center; gap: 6px; }
+.topbar .filter select { padding: 4px 28px 4px 10px; min-height: 32px; }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }

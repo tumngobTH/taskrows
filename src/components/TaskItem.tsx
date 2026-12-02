@@ -6,17 +6,20 @@ import { listKey, taskKey } from "../lib/ids";
 import { taskDndId, type DndData } from "../dnd/BoardDnd";
 import Checkbox from "./Checkbox";
 import { useUi } from "../store/ui";
+import FieldPills from "./FieldPills";
 import type { Task } from "../types";
 
 export default function TaskItem({ task, depth, dotColor }: { task: Task; depth: number; dotColor?: string }) {
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
   const openModal = useUi((s) => s.open);
+  const grouped = useUi((s) => s.groupByProject);
   const key = taskKey(task.accountId, task.id);
+  const fields = useTaskStore((s) => s.fields.tasks[key]);
   const pending = task.id.startsWith("tmp:");
   const done = task.status === "completed";
   const today = todayYmd();
   // Completed and not-yet-synced tasks are neither draggable nor drop targets.
-  const dragOff = done || pending;
+  const dragOff = done || pending || grouped; // grouped view shows tasks out of position order: no reordering
   const data: DndData = {
     type: "task",
     taskKey: key,
@@ -56,20 +59,23 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
         </span>
       )}
       <Checkbox checked={done} disabled={pending} label={task.title} color={dotColor} onChange={() => void toggleComplete(key)} />
-      <span
-        className="title"
-        role={pending ? undefined : "button"}
-        tabIndex={pending ? undefined : 0}
-        onKeyDown={(e) => {
-          if (!pending && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            e.stopPropagation();
-            openModal({ kind: "task", taskKey: key });
-          }
-        }}
-      >
-        {task.title}
-      </span>
+      <div className="task-main">
+        <span
+          className="title"
+          role={pending ? undefined : "button"}
+          tabIndex={pending ? undefined : 0}
+          onKeyDown={(e) => {
+            if (!pending && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              e.stopPropagation();
+              openModal({ kind: "task", taskKey: key });
+            }
+          }}
+        >
+          {task.title}
+        </span>
+        <FieldPills fields={fields} />
+      </div>
       {task.due && !done && (
         <span className="due" data-due={dueState(task.due, today)}>
           {formatDue(task.due, today)}

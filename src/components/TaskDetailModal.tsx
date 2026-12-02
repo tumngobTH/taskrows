@@ -5,6 +5,8 @@ import { dueToYmd, ymdToDue } from "../lib/dates";
 import { listKey, taskKey } from "../lib/ids";
 import Checkbox from "./Checkbox";
 import ListPicker from "./ListPicker";
+import FieldsEditor from "./FieldsEditor";
+import type { FieldValues } from "../fields/fields";
 import Modal, { useModalClose, useModalGuard } from "./Modal";
 import type { Task, TaskKey } from "../types";
 
@@ -68,6 +70,9 @@ function Form({ taskKey: key }: { taskKey: TaskKey }) {
   const [title, setTitle] = useState(task?.title ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
   const [due, setDue] = useState(task?.due ? dueToYmd(task.due) : "");
+  const saved = useTaskStore((s) => s.fields.tasks[key]);
+  const setTaskFields = useTaskStore((s) => s.setTaskFields);
+  const [extra, setExtra] = useState<FieldValues>({ project: saved?.project ?? "", assignee: saved?.assignee ?? "" });
   const [target, setTarget] = useState(task ? listKey(task.accountId, task.listId) : undefined);
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
   const deleteTask = useTaskStore((s) => s.deleteTask);
@@ -75,7 +80,7 @@ function Form({ taskKey: key }: { taskKey: TaskKey }) {
   const moveTask = useTaskStore((s) => s.moveTask);
   const transferTask = useTaskStore((s) => s.transferTask);
 
-  useModalGuard(!!task && (title.trim() !== task.title || notes.trim() !== (task.notes ?? "").trim() || due !== (task.due ? dueToYmd(task.due) : "") || (!!target && target !== listKey(task.accountId, task.listId))));
+  useModalGuard(!!task && (title.trim() !== task.title || notes.trim() !== (task.notes ?? "").trim() || due !== (task.due ? dueToYmd(task.due) : "") || (!!target && target !== listKey(task.accountId, task.listId)) || (extra.project ?? "").trim() !== (saved?.project ?? "") || (extra.assignee ?? "").trim() !== (saved?.assignee ?? "")));
 
   // The task can vanish under the modal (deleted elsewhere, synced away): close quietly.
   useEffect(() => {
@@ -85,9 +90,13 @@ function Form({ taskKey: key }: { taskKey: TaskKey }) {
 
   const original = listKey(task.accountId, task.listId);
   const dueOk = due === "" || validYmd(due);
-  const dirty =
+  const norm = (v?: string) => (v ?? "").trim().replace(/\s+/g, " ");
+  const fieldsDirty = norm(extra.project) !== norm(saved?.project) || norm(extra.assignee) !== norm(saved?.assignee);
+  const remoteDirty =
     title.trim() !== task.title || notes.trim() !== (task.notes ?? "").trim() || due !== (task.due ? dueToYmd(task.due) : "") || (!!target && target !== original);
-  const canSave = writes && !!title.trim() && dueOk;
+  const dirty = remoteDirty || fieldsDirty;
+  // Project and Assignee are local, so they can be saved even while Google writes are still disabled.
+  const canSave = (writes || !remoteDirty) && !!title.trim() && dueOk;
   const email = accounts.find((a) => a.id === task.accountId)?.email;
 
   const save = async () => {
@@ -97,6 +106,7 @@ function Form({ taskKey: key }: { taskKey: TaskKey }) {
     const oldDue = task.due ? dueToYmd(task.due) : "";
     if (due !== oldDue) patch.due = due === "" ? null : ymdToDue(due);
     const moveTo = target && target !== original ? target : undefined;
+    if (fieldsDirty) setTaskFields(key, extra);
     close();
     // Patch first and wait for it: a cross-account move copies the task and deletes the source.
     if (Object.keys(patch).length > 0) await updateTask(key, patch);
@@ -144,6 +154,7 @@ function Form({ taskKey: key }: { taskKey: TaskKey }) {
             </span>
           </label>
         </div>
+        <FieldsEditor value={extra} onChange={setExtra} />
         <label className="field">
           <span className="label">Notes</span>
           <textarea className="field-input" aria-label="Notes" rows={4} value={notes} disabled={!writes} onChange={(e) => setNotes(e.target.value)} />

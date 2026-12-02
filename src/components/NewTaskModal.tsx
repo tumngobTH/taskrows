@@ -5,6 +5,8 @@ import { ymdToDue } from "../lib/dates";
 import { defaultTarget, rememberTarget } from "../lib/targets";
 import Modal, { useModalClose } from "./Modal";
 import ListPicker from "./ListPicker";
+import FieldsEditor from "./FieldsEditor";
+import type { FieldValues } from "../fields/fields";
 import type { ListKey } from "../types";
 
 function Form({ listKey: initial }: { listKey?: ListKey }) {
@@ -22,6 +24,7 @@ function Form({ listKey: initial }: { listKey?: ListKey }) {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [due, setDue] = useState("");
+  const [extra, setExtra] = useState<FieldValues>({});
   const createNow = async () => {
     if (!target || !listName.trim()) return;
     const k = await createList(parseListKey(target).accountId, listName);
@@ -42,6 +45,7 @@ function Form({ listKey: initial }: { listKey?: ListKey }) {
           title: title.trim(),
           notes: notes.trim() || undefined,
           due: /^\d{4}-\d{2}-\d{2}$/.test(due) ? ymdToDue(due) : undefined,
+          fields: extra.project?.trim() || extra.assignee?.trim() ? extra : undefined,
         });
         close();
       }}
@@ -87,6 +91,7 @@ function Form({ listKey: initial }: { listKey?: ListKey }) {
             <input className="field-input" type="date" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
           </label>
         </div>
+        <FieldsEditor value={extra} onChange={setExtra} />
         <label className="field">
           <span className="label">Notes</span>
           <textarea className="field-input" aria-label="Notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
