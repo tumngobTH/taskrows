@@ -34,6 +34,7 @@ function fakeApi() {
     patchTask: vi.fn(async (_a: string, _l: string, _id: string, patch: Partial<Task>) => patch),
     deleteTask: vi.fn(async () => {}),
     moveTask: vi.fn(),
+    createTaskList: vi.fn(),
   };
 }
 
@@ -63,6 +64,86 @@ describe("store", () => {
     await p;
     expect(Object.keys(store.getState().tasks)).toEqual([taskKey("a", "srv1")]);
     expect(api.insertTask).toHaveBeenCalledWith("a", "L1", { title: "Milk" });
+  });
+
+  it("createTask_sends_notes_due_and_parent", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.insertTask.mockResolvedValue(task("a", "L1", "srv1", { title: "Sub", parent: "p1" }));
+    await store.getState().createTask(listKey("a", "L1"), { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z", parentId: "p1" });
+    expect(api.insertTask).toHaveBeenCalledWith("a", "L1", { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z" }, { parent: "p1" });
+    expect(store.getState().tasks[taskKey("a", "srv1")]).toBeDefined();
+  });
+
+  it("createList_adds_the_list_and_a_column", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.createTaskList.mockResolvedValue(tl("a", "L2", "Garden"));
+    const k = await store.getState().createList("a", "  Garden ");
+    expect(api.createTaskList).toHaveBeenCalledWith("a", "Garden");
+    expect(k).toBe(listKey("a", "L2"));
+    expect(store.getState().lists[listKey("a", "L2")].title).toBe("Garden");
+    expect(store.getState().layout.rows.flatMap((r) => r.slots)).toContain(listKey("a", "L2"));
+  });
+
+  it("createList_failure_toasts_and_changes_nothing", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.createTaskList.mockRejectedValue(new Error("boom"));
+    expect(await store.getState().createList("a", "Garden")).toBeUndefined();
+    expect(Object.keys(store.getState().lists)).toEqual([listKey("a", "L1")]);
+    expect(store.getState().toasts.some((t) => t.text.includes("boom"))).toBe(true);
+  });
+
+  it("fields_follow_a_new_task_from_temp_id_to_server_id", async () => {
+    const { api, store, persist } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.insertTask.mockResolvedValue(task("a", "L1", "srv1", { title: "X" }));
+    await store.getState().createTask(listKey("a", "L1"), { title: "X", fields: { project: "Web", assignee: "Ann" } });
+    expect(store.getState().fields.tasks).toEqual({ [taskKey("a", "srv1")]: { project: "Web", assignee: "Ann" } });
+    expect(JSON.parse((persist as unknown as { files: Map<string, string> }).files.get("fields.json")!).tasks).toEqual(store.getState().fields.tasks);
+  });
+
+  it("fields_are_dropped_when_the_insert_fails", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.insertTask.mockRejectedValue(new Error("nope"));
+    await store.getState().createTask(listKey("a", "L1"), { title: "X", fields: { project: "Web" } });
+    expect(store.getState().fields.tasks).toEqual({});
+  });
+
+  it("fields_survive_a_move_between_lists_and_go_with_delete", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "A"), tl("a", "L2", "B")]);
+    store.getState().applyListTasks(listKey("a", "L1"), [task("a", "L1", "t1"), task("a", "L1", "s1", { parent: "t1" })], true);
+    store.getState().setTaskFields(taskKey("a", "t1"), { project: "Web" });
+    store.getState().setTaskFields(taskKey("a", "s1"), { assignee: "Bob" });
+    api.moveTask.mockResolvedValue(task("a", "L2", "t1"));
+    await store.getState().moveTask(taskKey("a", "t1"), { listKey: listKey("a", "L2"), previousTaskId: null });
+    expect(store.getState().fields.tasks[taskKey("a", "t1")]).toEqual({ project: "Web" });
+    // a sync that no longer sees the task in the old list must not forget its fields
+    store.getState().applyListTasks(listKey("a", "L1"), [], true);
+    expect(store.getState().fields.tasks[taskKey("a", "t1")]).toEqual({ project: "Web" });
+    await store.getState().deleteTask(taskKey("a", "t1"));
+    expect(store.getState().fields.tasks[taskKey("a", "t1")]).toBeUndefined();
+  });
+
+  it("fields_are_carried_to_the_copy_when_a_task_is_transferred_between_accounts", async () => {
+    const { api, store } = setup([acct("a"), acct("b")]);
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    store.getState().setLists("b", [tl("b", "M1", "Inbox")]);
+    store.getState().applyListTasks(listKey("a", "L1"), [task("a", "L1", "t1")], true);
+    store.getState().setTaskFields(taskKey("a", "t1"), { project: "Web", assignee: "Ann" });
+    api.listTasks.mockResolvedValue([]);
+    api.insertTask.mockResolvedValue(task("b", "M1", "n1"));
+    await store.getState().transferTask(taskKey("a", "t1"), { listKey: listKey("b", "M1"), previousTaskId: null });
+    expect(store.getState().fields.tasks).toEqual({ [taskKey("b", "n1")]: { project: "Web", assignee: "Ann" } });
+  });
+
+  it("createTask_unknown_list_is_ignored", async () => {
+    const { api, store } = setup();
+    await store.getState().createTask(listKey("a", "nope"), { title: "x" });
+    expect(api.insertTask).not.toHaveBeenCalled();
   });
 
   it("addTask_failure_reverts_and_toasts", async () => {

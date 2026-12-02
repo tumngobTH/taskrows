@@ -1,3 +1,4 @@
+import { parseFields, type FieldsFile } from "../fields/fields";
 import type { Account, Layout, ListKey, Settings, Task, TaskKey, TaskList } from "../types";
 import { deleteJson, readJson, writeJson } from "../lib/tauri";
 
@@ -15,6 +16,8 @@ export interface Persistence {
   saveCache(c: CacheSnapshot): Promise<void>;
   loadAccounts(): Promise<Account[]>;
   saveAccounts(a: Account[]): Promise<void>;
+  loadFields(): Promise<FieldsFile>;
+  saveFields(f: FieldsFile): Promise<void>;
   clearAll(): Promise<void>;
 }
 
@@ -23,6 +26,7 @@ const FILES = {
   layout: "layout.json",
   cache: "cache.json",
   accounts: "accounts.json",
+  fields: "fields.json",
 } as const;
 
 function parse<T>(raw: string | null | undefined): T | null {
@@ -44,6 +48,8 @@ function build(read: (name: string) => Promise<string | null>, write: (name: str
     saveCache: (c: CacheSnapshot) => write(FILES.cache, JSON.stringify(c)),
     loadAccounts: async () => parse<Account[]>(await read(FILES.accounts)) ?? [],
     saveAccounts: (a: Account[]) => write(FILES.accounts, JSON.stringify(a)),
+    loadFields: async () => parseFields(parse<unknown>(await read(FILES.fields))),
+    saveFields: (f: FieldsFile) => write(FILES.fields, JSON.stringify(f)),
   };
 }
 

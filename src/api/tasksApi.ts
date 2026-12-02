@@ -63,6 +63,11 @@ export class TasksApi {
     return out;
   }
 
+  async createTaskList(accountId: AccountId, title: string): Promise<TaskList> {
+    const r = await this.request<Raw>(accountId, "POST", "/users/@me/lists", undefined, { title });
+    return { accountId, id: r.id as string, title: (r.title as string) ?? title, updated: (r.updated as string) ?? new Date().toISOString() };
+  }
+
   async listTasks(
     accountId: AccountId,
     listId: string,

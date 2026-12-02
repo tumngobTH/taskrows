@@ -35,13 +35,14 @@ export async function bootstrap(): Promise<{ store: TaskStore; engine: SyncEngin
   const store = createTaskStore({ api, persist });
   setAppStore(store);
 
-  const [cache, layout, settings, accounts] = await Promise.all([
+  const [cache, layout, settings, accounts, fields] = await Promise.all([
     persist.loadCache(),
     persist.loadLayout(),
     persist.loadSettings(),
     persist.loadAccounts(),
+    persist.loadFields(),
   ]);
-  store.getState().hydrate(cache, layout, settings, accounts ?? []);
+  store.getState().hydrate(cache, layout, settings, accounts ?? [], fields);
 
   const engine = new SyncEngine(store, api);
   if (store.getState().accounts.length > 0) void engine.start();

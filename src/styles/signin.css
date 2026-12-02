@@ -1,17 +1,12 @@
-.gate { max-width: 420px; margin: 12vh auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
-.gate h1 { font-size: 20px; margin: 0; }
-.gate label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--fg-muted); }
-.gate input { padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elevated); color: var(--fg); font: inherit; }
-.gate button, .accounts button { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--accent); color: var(--bg); font: inherit; cursor: pointer; }
-.gate button:disabled, .accounts button:disabled { opacity: 0.5; cursor: default; }
-.gate .error { color: #dc2626; font-size: 13px; }
+.gate { flex: 1 1 auto; max-width: 440px; margin: 12vh auto 0; padding: 28px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-md); align-self: center; width: 100%; }
+.gate h1 { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: -0.02em; margin: 0; }
+.gate label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--fg-muted); }
+.gate .error, .settings-panel .error { color: var(--red); font-size: 0.9rem; }
+.gate button[type="button"] { background: transparent; border-color: transparent; color: var(--fg-muted); }
 .accounts { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 .accounts .row { display: flex; align-items: center; gap: 8px; }
 .accounts .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .accounts .email { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-.accounts .row button { background: var(--bg-elevated); color: var(--fg); }
-.toasts { position: fixed; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 50; }
-.toast { background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: 6px; font-size: 13px; max-width: 320px; }
-.gate { flex: 1 1 auto; }
-.gate button.link, .gate button[type="button"] { background: none; color: var(--fg-muted); }
-.startup-error { padding: 16px; color: #dc2626; }
+.toasts { position: fixed; right: 16px; bottom: 48px; display: flex; flex-direction: column; gap: 8px; z-index: 80; }
+.toast { background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-size: 0.95rem; max-width: 340px; box-shadow: var(--shadow-md); }
+.startup-error { padding: 16px; color: var(--red); }

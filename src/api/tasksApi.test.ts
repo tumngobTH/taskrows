@@ -37,6 +37,16 @@ const rawTask = (id: string) => ({
 });
 
 describe("TasksApi", () => {
+  it("createTaskList_posts_title_and_returns_the_list", async () => {
+    const { fn, calls } = fakeFetch([{ status: 200, body: { id: "L9", title: "Garden", updated: "2026-12-02T00:00:00Z", kind: "tasks#taskList" } }]);
+    const api = new TasksApi(tokens(), fn);
+    const l = await api.createTaskList("acc1", "Garden");
+    expect(l).toEqual({ accountId: "acc1", id: "L9", title: "Garden", updated: "2026-12-02T00:00:00Z" });
+    expect(new URL(calls[0].url).pathname).toBe("/tasks/v1/users/@me/lists");
+    expect(calls[0].init.method).toBe("POST");
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ title: "Garden" });
+  });
+
   it("listTasks_follows_pageToken_and_sets_flags", async () => {
     const { fn, calls } = fakeFetch([
       { status: 200, body: { items: [rawTask("a")], nextPageToken: "NP" } },

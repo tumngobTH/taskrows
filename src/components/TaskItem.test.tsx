@@ -3,6 +3,7 @@ import * as sortable from "@dnd-kit/sortable";
 import { render, screen, fireEvent } from "@testing-library/react";
 import BoardDnd from "../dnd/BoardDnd";
 import TaskItem from "./TaskItem";
+import { useUi } from "../store/ui";
 import { createTaskStore, setAppStore } from "../store/store";
 import { createMemoryPersistence } from "../layout/persistence";
 import { todayYmd, ymdToDue } from "../lib/dates";
@@ -94,5 +95,22 @@ describe("TaskItem", () => {
     expect(spies.key).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("button", { name: "Drag task" }), { key: " ", code: "Space" });
     expect(spies.key).toHaveBeenCalledTimes(1);
+  });
+
+  it("clicking the row or Enter on the title opens the detail modal; the checkbox and pending rows do not", () => {
+    setup();
+    useUi.setState({ modal: null });
+    const { container, rerender } = render(<ul><TaskItem task={base} depth={0} /></ul>);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Buy milk" }));
+    expect(useUi.getState().modal).toBeNull();
+    fireEvent.click(container.querySelector(".title")!);
+    expect(useUi.getState().modal).toEqual({ kind: "task", taskKey: "a1:t1" });
+    useUi.setState({ modal: null });
+    fireEvent.keyDown(container.querySelector(".title")!, { key: "Enter" });
+    expect(useUi.getState().modal).toEqual({ kind: "task", taskKey: "a1:t1" });
+    useUi.setState({ modal: null });
+    rerender(<ul><TaskItem task={{ ...base, id: "tmp:x" }} depth={0} /></ul>);
+    fireEvent.click(container.querySelector(".title")!);
+    expect(useUi.getState().modal).toBeNull();
   });
 });

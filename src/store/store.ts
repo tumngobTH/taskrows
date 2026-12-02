@@ -19,12 +19,14 @@ import * as L from "../layout/layout";
 import { childrenOf, comparePosition, replaceListTasks, upsertTasks } from "../sync/merge";
 import { ApiError, type TasksApi } from "../api/tasksApi";
 import type { CacheSnapshot, Persistence } from "../layout/persistence";
+import { dropFields, emptyFields, rekey, setTaskFields as setFields, type FieldValues, type FieldsFile } from "../fields/fields";
 import { removeAccount as removeAccountSecrets } from "../lib/tauri";
 
 export interface State {
   accounts: Account[];
   lists: Record<ListKey, TaskList>;
   tasks: Record<TaskKey, Task>;
+  fields: FieldsFile; // local-only Assignee / Project per task (fields.json)
   groups: Group[];
   layout: Layout;
   settings: Settings;
@@ -34,16 +36,19 @@ export interface State {
 }
 
 export interface Actions {
-  hydrate(cache: CacheSnapshot | null, layout: Layout | null, settings: Settings | null, accounts: Account[]): void;
+  hydrate(cache: CacheSnapshot | null, layout: Layout | null, settings: Settings | null, accounts: Account[], fields?: FieldsFile | null): void;
+  setTaskFields(taskKey: TaskKey, values: FieldValues): void;
   setLists(accountId: AccountId, lists: TaskList[]): void;
   applyListTasks(listKey: ListKey, tasks: Task[], full: boolean): void;
   addTask(slotKey: SlotKey, title: string): Promise<void>;
+  createTask(listKey: ListKey, input: { title: string; notes?: string; due?: string; parentId?: string; fields?: FieldValues }): Promise<void>;
   toggleComplete(taskKey: TaskKey): Promise<void>;
   updateTask(taskKey: TaskKey, patch: { title?: string; notes?: string | null; due?: string | null }): Promise<void>;
   deleteTask(taskKey: TaskKey): Promise<void>;
   moveTask(taskKey: TaskKey, to: { listKey: ListKey; previousTaskId: string | null; parentId?: string | null }): Promise<void>;
   /** Move a task (and its subtasks) to another account's list: copy, then delete the source. */
   transferTask(taskKey: TaskKey, to: { listKey: ListKey; previousTaskId: string | null; parentId?: string | null }): Promise<void>;
+  createList(accountId: AccountId, title: string): Promise<ListKey | undefined>;
   addRow(): void;
   removeRow(rowId: string): void;
   moveSlot(slotKey: SlotKey, toRowId: string, toIndex: number): void;
@@ -81,6 +86,14 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
     const saveLayout = () => void persist.saveLayout(get().layout);
     const saveCache = () => void persist.saveCache({ lists: get().lists, tasks: get().tasks });
     const saveAccounts = () => void persist.saveAccounts(get().accounts);
+    const saveFields = () => void persist.saveFields(get().fields);
+    /** Apply a pure change to the fields file and save it only when something changed. */
+    const withFields = (fn: (f: FieldsFile) => FieldsFile) => {
+      const next = fn(get().fields);
+      if (next === get().fields) return;
+      set({ fields: next });
+      saveFields();
+    };
     const withLayout = (fn: (l: Layout) => Layout) => {
       set({ layout: fn(get().layout) });
       saveLayout();
@@ -133,6 +146,7 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
       accounts: [],
       lists: {},
       tasks: {},
+      fields: emptyFields(),
       groups: [],
       layout: L.emptyLayout(),
       settings: DEFAULT_SETTINGS,
@@ -140,10 +154,10 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
       writesEnabled: false,
       toasts: [],
 
-      hydrate(cache, layout, settings, accounts) {
+      hydrate(cache, layout, settings, accounts, fields) {
         const s = { ...DEFAULT_SETTINGS, ...settings };
         const lists = cache?.lists ?? {};
-        set({ accounts, lists, tasks: cache?.tasks ?? {}, settings: s, ...regroup(lists, layout ?? L.emptyLayout(), s.mergeSameName) });
+        set({ accounts, lists, tasks: cache?.tasks ?? {}, fields: fields ?? emptyFields(), settings: s, ...regroup(lists, layout ?? L.emptyLayout(), s.mergeSameName) });
       },
 
       setLists(accountId, incoming) {
@@ -160,7 +174,13 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
       applyListTasks(key, incoming, full) {
         const { accountId } = parseListKey(key);
         if (!get().accounts.some((a) => a.id === accountId)) return; // account removed mid-sync
+        // Fields are deliberately NOT pruned here: a task moved between lists in Google's own app shows up as a
+        // tombstone in the old list before it appears in the new one, and its fields must survive that.
         set((s) => ({ tasks: full ? replaceListTasks(s.tasks, key, incoming) : upsertTasks(s.tasks, incoming) }));
+      },
+
+      setTaskFields(key, values) {
+        withFields((f) => setFields(f, key, values));
       },
 
       // ---- optimistic task writes ----
@@ -171,25 +191,62 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
         const accountId = L.targetAccount(get().layout, group);
         const member = group.members.find((m) => parseListKey(m).accountId === accountId);
         if (!member) return;
-        const { listId } = parseListKey(member);
+        return get().createTask(member, { title });
+      },
+
+      async createTask(lk, input) {
+        if (!canWrite()) return;
+        if (!get().lists[lk]) return;
+        const { accountId, listId } = parseListKey(lk);
         const tmpId = `tmp:${crypto.randomUUID()}`;
         const tmpKey = taskKey(accountId, tmpId);
         const temp: Task = {
           accountId,
           listId,
           id: tmpId,
-          title,
+          title: input.title,
           status: "needsAction",
           updated: new Date(now()).toISOString(),
           position: "",
         };
+        const body: { title: string; notes?: string; due?: string } = { title: input.title };
+        if (input.notes) {
+          temp.notes = input.notes;
+          body.notes = input.notes;
+        }
+        if (input.due) {
+          temp.due = input.due;
+          body.due = input.due;
+        }
+        if (input.parentId) temp.parent = input.parentId;
+        if (input.fields) withFields((f) => setFields(f, tmpKey, input.fields as FieldValues));
         await optimistic({ [tmpKey]: temp }, async () => {
-          const created = await api.insertTask(accountId, listId, { title });
+          const created = input.parentId
+            ? await api.insertTask(accountId, listId, body, { parent: input.parentId })
+            : await api.insertTask(accountId, listId, body);
+          withFields((f) => rekey(f, tmpKey, taskKey(accountId, created.id)));
           return (t) => {
             const { [tmpKey]: _gone, ...rest } = t;
             return upsertTasks(rest, [created]);
           };
         });
+        withFields((f) => dropFields(f, [tmpKey])); // the insert failed: nothing to attach the fields to
+      },
+
+      async createList(accountId, title) {
+        if (!canWrite()) return undefined;
+        const name = title.trim();
+        if (!name || !get().accounts.some((a) => a.id === accountId)) return undefined;
+        try {
+          const created = await api.createTaskList(accountId, name);
+          const own = Object.values(get().lists).filter((l) => l.accountId === accountId && l.id !== created.id);
+          get().setLists(accountId, [...own, created]);
+          saveCache();
+          return listKey(accountId, created.id);
+        } catch (e) {
+          get().toast(`Couldn't create the list — ${errText(e)}`);
+          return undefined;
+        }
       },
 
       async toggleComplete(key) {
@@ -231,8 +288,10 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
         if (!canWrite()) return;
         const task = get().tasks[key];
         if (!task) return;
+        const subKeys = childrenOf(get().tasks, task).map((c) => taskKey(c.accountId, c.id));
         await optimistic({ [key]: undefined }, async () => {
           await api.deleteTask(task.accountId, task.listId, task.id);
+          withFields((f) => dropFields(f, [key, ...subKeys]));
           return (t) => t;
         });
       },
@@ -403,6 +462,10 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
             return;
           }
           set((s) => ({ tasks: upsertTasks(dropTemps(s.tasks), created) }));
+          // The copies have new ids: carry the local fields (Assignee / Project) over to them.
+          allSources.forEach((x, i) => {
+            if (created[i]) withFields((f) => rekey(f, taskKey(x.accountId, x.id), taskKey(created[i].accountId, created[i].id)));
+          });
 
           // Phase 2: delete the source (Google deletes its subtasks with it).
           try {
