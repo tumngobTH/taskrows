@@ -21,6 +21,9 @@ export default function TopBar() {
         TaskRows
       </div>
       <span className="spacer" />
+      <button type="button" className="btn" onClick={() => open({ kind: "newList" })}>
+        + New list
+      </button>
       <button type="button" className="btn primary" onClick={() => open({ kind: "newTask" })}>
         + New task <span className="kbd">Ctrl N</span>
       </button>

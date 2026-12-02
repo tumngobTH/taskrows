@@ -34,6 +34,7 @@ function fakeApi() {
     patchTask: vi.fn(async (_a: string, _l: string, _id: string, patch: Partial<Task>) => patch),
     deleteTask: vi.fn(async () => {}),
     moveTask: vi.fn(),
+    createTaskList: vi.fn(),
   };
 }
 
@@ -72,6 +73,26 @@ describe("store", () => {
     await store.getState().createTask(listKey("a", "L1"), { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z", parentId: "p1" });
     expect(api.insertTask).toHaveBeenCalledWith("a", "L1", { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z" }, { parent: "p1" });
     expect(store.getState().tasks[taskKey("a", "srv1")]).toBeDefined();
+  });
+
+  it("createList_adds_the_list_and_a_column", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.createTaskList.mockResolvedValue(tl("a", "L2", "Garden"));
+    const k = await store.getState().createList("a", "  Garden ");
+    expect(api.createTaskList).toHaveBeenCalledWith("a", "Garden");
+    expect(k).toBe(listKey("a", "L2"));
+    expect(store.getState().lists[listKey("a", "L2")].title).toBe("Garden");
+    expect(store.getState().layout.rows.flatMap((r) => r.slots)).toContain(listKey("a", "L2"));
+  });
+
+  it("createList_failure_toasts_and_changes_nothing", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.createTaskList.mockRejectedValue(new Error("boom"));
+    expect(await store.getState().createList("a", "Garden")).toBeUndefined();
+    expect(Object.keys(store.getState().lists)).toEqual([listKey("a", "L1")]);
+    expect(store.getState().toasts.some((t) => t.text.includes("boom"))).toBe(true);
   });
 
   it("createTask_unknown_list_is_ignored", async () => {

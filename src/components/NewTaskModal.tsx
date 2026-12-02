@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTaskStore } from "../store/store";
+import { parseListKey } from "../lib/ids";
 import { ymdToDue } from "../lib/dates";
 import { defaultTarget, rememberTarget } from "../lib/targets";
 import Modal, { useModalClose } from "./Modal";
@@ -12,12 +13,24 @@ function Form({ listKey: initial }: { listKey?: ListKey }) {
   const lists = useTaskStore((s) => s.lists);
   const writes = useTaskStore((s) => s.writesEnabled);
   const createTask = useTaskStore((s) => s.createTask);
+  const createList = useTaskStore((s) => s.createList);
+  const [adding, setAdding] = useState(false);
+  const [listName, setListName] = useState("");
   const [target, setTarget] = useState<ListKey | undefined>(() =>
     initial && lists[initial] ? initial : defaultTarget(lists, accounts.map((a) => a.id)),
   );
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [due, setDue] = useState("");
+  const createNow = async () => {
+    if (!target || !listName.trim()) return;
+    const k = await createList(parseListKey(target).accountId, listName);
+    if (k) {
+      setTarget(k);
+      setAdding(false);
+      setListName("");
+    }
+  };
   const ok = !!title.trim() && !!target && writes;
   return (
     <form
@@ -46,7 +59,28 @@ function Form({ listKey: initial }: { listKey?: ListKey }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <ListPicker value={target} onChange={setTarget} />
+        <ListPicker value={target} onChange={setTarget} onNewList={() => setAdding(true)} />
+        {adding && (
+          <div className="field">
+            <span className="label">New list{accounts.length > 1 ? " in the account above" : ""}</span>
+            <span className="inline">
+              <input
+                className="field-input"
+                aria-label="New list name"
+                placeholder="List name"
+                value={listName}
+                onChange={(e) => setListName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    createNow();
+                  }
+                }}
+              />
+              <button type="button" className="btn sm" disabled={!listName.trim() || !target} onClick={createNow}>Create</button>
+            </span>
+          </div>
+        )}
         <div className="field-row">
           <label className="field">
             <span className="label">Due date</span>

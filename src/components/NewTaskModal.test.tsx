@@ -9,6 +9,7 @@ import type { Task } from "../types";
 function setup(accounts = 2) {
   const calls: unknown[][] = [];
   const api = {
+    createTaskList: async (a: string, title: string) => ({ accountId: a, id: "new1", title, updated: "" }),
     insertTask: async (...a: unknown[]) => {
       calls.push(a);
       return { accountId: a[0], listId: a[1], id: "srv", title: (a[2] as { title: string }).title, status: "needsAction", updated: "", position: "1" } as Task;
@@ -77,5 +78,17 @@ describe("NewTaskModal", () => {
     render(<NewTaskModal onClose={() => (closed = true)} />);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(closed).toBe(true));
+  });
+
+  it("creates a new list inline and selects it", async () => {
+    const { calls } = setup();
+    render(<NewTaskModal onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ New list" }));
+    fireEvent.change(screen.getByLabelText("New list name"), { target: { value: "Garden" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(screen.getByLabelText("List")).toHaveValue("a1:new1"));
+    fireEvent.change(screen.getByLabelText("Task"), { target: { value: "Plant" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(calls[0].slice(0, 2)).toEqual(["a1", "new1"]));
   });
 });

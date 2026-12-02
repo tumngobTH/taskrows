@@ -45,6 +45,7 @@ export interface Actions {
   moveTask(taskKey: TaskKey, to: { listKey: ListKey; previousTaskId: string | null; parentId?: string | null }): Promise<void>;
   /** Move a task (and its subtasks) to another account's list: copy, then delete the source. */
   transferTask(taskKey: TaskKey, to: { listKey: ListKey; previousTaskId: string | null; parentId?: string | null }): Promise<void>;
+  createList(accountId: AccountId, title: string): Promise<ListKey | undefined>;
   addRow(): void;
   removeRow(rowId: string): void;
   moveSlot(slotKey: SlotKey, toRowId: string, toIndex: number): void;
@@ -209,6 +210,22 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
             return upsertTasks(rest, [created]);
           };
         });
+      },
+
+      async createList(accountId, title) {
+        if (!canWrite()) return undefined;
+        const name = title.trim();
+        if (!name || !get().accounts.some((a) => a.id === accountId)) return undefined;
+        try {
+          const created = await api.createTaskList(accountId, name);
+          const own = Object.values(get().lists).filter((l) => l.accountId === accountId && l.id !== created.id);
+          get().setLists(accountId, [...own, created]);
+          saveCache();
+          return listKey(accountId, created.id);
+        } catch (e) {
+          get().toast(`Couldn't create the list — ${errText(e)}`);
+          return undefined;
+        }
       },
 
       async toggleComplete(key) {
