@@ -5,5 +5,13 @@
 .topbar .spacer { flex: 1; }
 .btn .kbd { font-size: 0.75em; opacity: 0.75; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; margin-left: 4px; }
 .topbar .filter { display: flex; align-items: center; gap: 6px; }
-.topbar .filter select { padding: 4px 28px 4px 10px; min-height: 32px; }
+.topbar .filter select { padding: 4px 28px 4px 10px; min-height: 32px; max-width: 170px; }
 .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.search { position: relative; display: flex; align-items: center; margin-left: 12px; width: min(260px, 24vw); min-width: 170px; }
+.search svg { position: absolute; left: 11px; width: 15px; height: 15px; fill: none; stroke: var(--fg-muted); stroke-width: 1.6; stroke-linecap: round; pointer-events: none; }
+.search input { width: 100%; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 30px 6px 33px; min-height: 32px; transition: border-color 0.12s, box-shadow 0.12s; }
+.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search .icon-btn { position: absolute; right: 3px; width: 24px; height: 24px; font-size: 0.8rem; }
+.found { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 0.9rem; }
+.topbar { flex-wrap: wrap; row-gap: 6px; }

@@ -17,6 +17,9 @@ interface Ui {
   /** null = anyone, NO_ASSIGNEE = unassigned tasks, else a name. Combines with the project filter. */
   assigneeFilter: string | null;
   setAssigneeFilter(a: string | null): void;
+  /** Search text (not remembered across restarts). */
+  query: string;
+  setQuery(q: string): void;
   groupByProject: boolean;
   setGroupByProject(g: boolean): void;
 }
@@ -54,6 +57,8 @@ export const useUi = create<Ui>()((set) => ({
     store.set("taskrows.assigneeFilter", a);
     set({ assigneeFilter: a });
   },
+  query: "",
+  setQuery: (query) => set({ query }),
   groupByProject: store.get("taskrows.groupByProject") === "1",
   setGroupByProject: (g) => {
     store.set("taskrows.groupByProject", g ? "1" : null);

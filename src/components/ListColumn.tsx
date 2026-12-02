@@ -5,7 +5,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { useTaskStore } from "../store/store";
 import { buildTree, splitCompleted, tasksOfList, type TreeNode } from "../sync/merge";
 import { useUi } from "../store/ui";
-import { matchesAssignee, matchesProject, NO_PROJECT } from "../fields/fields";
+import { NO_PROJECT } from "../fields/fields";
+import { applyFilters } from "../lib/filter";
 import { isMergedKey, parseListKey, taskKey } from "../lib/ids";
 import { RowIdContext, columnDndId, memberDndId, slotDndId, taskDndId, type DndData } from "../dnd/BoardDnd";
 import CompletedSection from "./CompletedSection";
@@ -48,6 +49,7 @@ export default function ListColumn({ group }: { group: Group }) {
   const fields = useTaskStore((s) => s.fields);
   const projectFilter = useUi((s) => s.projectFilter);
   const assigneeFilter = useUi((s) => s.assigneeFilter);
+  const query = useUi((s) => s.query);
   const grouped = useUi((s) => s.groupByProject);
   const merged = isMergedKey(group.key);
   const colorOf = (accountId: string) => accounts.find((a) => a.id === accountId)?.color ?? "#888";
@@ -57,22 +59,10 @@ export default function ListColumn({ group }: { group: Group }) {
     () =>
       group.members.map((m) => {
         const split = splitCompleted(tasksOfList(tasks, m).filter((t) => !t.deleted));
-        const own = (t: Task) => {
-          const k = taskKey(t.accountId, t.id);
-          return matchesProject(fields, k, projectFilter) && matchesAssignee(fields, k, assigneeFilter);
-        };
-        let open = split.open;
-        const filtering = projectFilter !== null || assigneeFilter !== null;
-        if (filtering) {
-          // A subtask follows its parent: the parent's project and assignee decide.
-          const ids = new Set(open.map((t) => t.id));
-          const tops = new Set(open.filter((t) => (!t.parent || !ids.has(t.parent)) && own(t)).map((t) => t.id));
-          open = open.filter((t) => tops.has(t.id) || (t.parent !== undefined && tops.has(t.parent)));
-        }
-        const done = filtering ? split.done.filter(own) : split.done;
+        const { open, done } = applyFilters(split.open, split.done, fields, { project: projectFilter, assignee: assigneeFilter, query });
         return { key: m, accountId: parseListKey(m).accountId, tree: buildTree(open), done };
       }),
-    [group.members, tasks, fields, projectFilter, assigneeFilter],
+    [group.members, tasks, fields, projectFilter, assigneeFilter, query],
   );
 
   const done = members.flatMap((m) => m.done);
