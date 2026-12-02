@@ -38,6 +38,7 @@ export interface Actions {
   setLists(accountId: AccountId, lists: TaskList[]): void;
   applyListTasks(listKey: ListKey, tasks: Task[], full: boolean): void;
   addTask(slotKey: SlotKey, title: string): Promise<void>;
+  createTask(listKey: ListKey, input: { title: string; notes?: string; due?: string; parentId?: string }): Promise<void>;
   toggleComplete(taskKey: TaskKey): Promise<void>;
   updateTask(taskKey: TaskKey, patch: { title?: string; notes?: string | null; due?: string | null }): Promise<void>;
   deleteTask(taskKey: TaskKey): Promise<void>;
@@ -171,20 +172,38 @@ export function createTaskStore(deps: { api: TasksApi; persist: Persistence; now
         const accountId = L.targetAccount(get().layout, group);
         const member = group.members.find((m) => parseListKey(m).accountId === accountId);
         if (!member) return;
-        const { listId } = parseListKey(member);
+        return get().createTask(member, { title });
+      },
+
+      async createTask(lk, input) {
+        if (!canWrite()) return;
+        if (!get().lists[lk]) return;
+        const { accountId, listId } = parseListKey(lk);
         const tmpId = `tmp:${crypto.randomUUID()}`;
         const tmpKey = taskKey(accountId, tmpId);
         const temp: Task = {
           accountId,
           listId,
           id: tmpId,
-          title,
+          title: input.title,
           status: "needsAction",
           updated: new Date(now()).toISOString(),
           position: "",
         };
+        const body: { title: string; notes?: string; due?: string } = { title: input.title };
+        if (input.notes) {
+          temp.notes = input.notes;
+          body.notes = input.notes;
+        }
+        if (input.due) {
+          temp.due = input.due;
+          body.due = input.due;
+        }
+        if (input.parentId) temp.parent = input.parentId;
         await optimistic({ [tmpKey]: temp }, async () => {
-          const created = await api.insertTask(accountId, listId, { title });
+          const created = input.parentId
+            ? await api.insertTask(accountId, listId, body, { parent: input.parentId })
+            : await api.insertTask(accountId, listId, body);
           return (t) => {
             const { [tmpKey]: _gone, ...rest } = t;
             return upsertTasks(rest, [created]);

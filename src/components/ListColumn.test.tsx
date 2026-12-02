@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ListColumn from "./ListColumn";
 import { createTaskStore, setAppStore } from "../store/store";
 import { createMemoryPersistence } from "../layout/persistence";
@@ -43,16 +43,5 @@ describe("ListColumn", () => {
     expect(screen.queryByText("d1")).toBeNull();
     fireEvent.click(btn);
     expect(screen.getByRole("checkbox", { name: "d1" })).toBeChecked();
-  });
-
-  it("adds a task on Enter and clears the input", async () => {
-    const { store, group } = setup(false);
-    render(<ListColumn group={group} />);
-    const input = screen.getByPlaceholderText("Add a task");
-    fireEvent.change(input, { target: { value: "  hello  " } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(input).toHaveValue("");
-    await waitFor(() => expect(Object.values(store.getState().tasks).some((t) => t.id === "new")).toBe(true));
-    expect(await screen.findByText("hello")).toBeInTheDocument();
   });
 });

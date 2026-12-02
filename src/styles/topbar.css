@@ -1,0 +1,6 @@
+.topbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 18px 6px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+.brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #a78bfa); display: grid; place-items: center; }
+.brand-mark i { display: block; width: 10px; height: 2px; background: #fff; border-radius: 2px; box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff; }
+.topbar .spacer { flex: 1; }
+.btn .kbd { font-size: 0.75em; opacity: 0.75; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; margin-left: 4px; }

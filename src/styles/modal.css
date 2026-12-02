@@ -1,0 +1,31 @@
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px;
+  background: color-mix(in srgb, var(--bg) 55%, rgba(10, 12, 20, 0.55)); backdrop-filter: blur(3px);
+}
+.modal {
+  width: min(480px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg);
+}
+.modal.wide { width: min(560px, 100%); }
+.modal form { display: flex; flex-direction: column; min-height: 0; }
+.modal-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 6px; overflow-y: auto; min-height: 0; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 22px; }
+.modal-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -0.01em; }
+.modal-foot { display: flex; align-items: center; gap: 8px; padding: 14px 22px 18px; }
+.modal-foot .spacer { flex: 1; }
+.modal-title-input { font: inherit; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; width: 100%; padding: 6px 0; color: var(--fg); background: transparent; border: none; border-bottom: 2px solid var(--border); border-radius: 0; transition: border-color 0.15s; }
+.modal-title-input:focus { outline: none; border-bottom-color: var(--accent); }
+.modal-title-input::placeholder { color: var(--fg-muted); font-weight: 500; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > .label { font-size: 0.78rem; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.field textarea.field-input { resize: vertical; min-height: 72px; }
+.field-row { display: flex; gap: 12px; }
+.field-row > .field { flex: 1; }
+select.field-input { appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%), linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; background: var(--surface-2); border-radius: 12px; }
+.seg button { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; padding: 5px 12px; border-radius: 9px; color: var(--fg-muted); cursor: pointer; font-weight: 550; transition: background 0.12s, color 0.12s, box-shadow 0.12s; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-checked="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.hint { color: var(--fg-muted); font-size: 0.85rem; }
+.link-btn { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 550; }
+.link-btn:hover { text-decoration: underline; }

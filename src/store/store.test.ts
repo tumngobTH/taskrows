@@ -65,6 +65,21 @@ describe("store", () => {
     expect(api.insertTask).toHaveBeenCalledWith("a", "L1", { title: "Milk" });
   });
 
+  it("createTask_sends_notes_due_and_parent", async () => {
+    const { api, store } = setup();
+    store.getState().setLists("a", [tl("a", "L1", "Inbox")]);
+    api.insertTask.mockResolvedValue(task("a", "L1", "srv1", { title: "Sub", parent: "p1" }));
+    await store.getState().createTask(listKey("a", "L1"), { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z", parentId: "p1" });
+    expect(api.insertTask).toHaveBeenCalledWith("a", "L1", { title: "Sub", notes: "n", due: "2026-12-05T00:00:00.000Z" }, { parent: "p1" });
+    expect(store.getState().tasks[taskKey("a", "srv1")]).toBeDefined();
+  });
+
+  it("createTask_unknown_list_is_ignored", async () => {
+    const { api, store } = setup();
+    await store.getState().createTask(listKey("a", "nope"), { title: "x" });
+    expect(api.insertTask).not.toHaveBeenCalled();
+  });
+
   it("addTask_failure_reverts_and_toasts", async () => {
     const { api, store } = setup();
     store.getState().setLists("a", [tl("a", "L1", "Inbox")]);

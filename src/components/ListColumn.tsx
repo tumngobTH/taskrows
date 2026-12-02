@@ -6,7 +6,6 @@ import { useTaskStore } from "../store/store";
 import { buildTree, splitCompleted, tasksOfList } from "../sync/merge";
 import { isMergedKey, parseListKey, taskKey } from "../lib/ids";
 import { RowIdContext, columnDndId, memberDndId, slotDndId, taskDndId, type DndData } from "../dnd/BoardDnd";
-import AddTaskInput from "./AddTaskInput";
 import CompletedSection from "./CompletedSection";
 import ListMenu from "./ListMenu";
 import TaskItem from "./TaskItem";
@@ -69,7 +68,6 @@ export default function ListColumn({ group }: { group: Group }) {
         {merged && <ListMenu group={group} />}
       </header>
       <div className="list-body" ref={setBodyRef}>
-        <AddTaskInput slotKey={group.key} />
         {members.map((m, i) => {
           const dot = merged ? colorOf(m.accountId) : undefined;
           return (
