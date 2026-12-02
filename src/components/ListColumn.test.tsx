@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import ListColumn from "./ListColumn";
 import { useUi } from "../store/ui";
-import { NO_PROJECT } from "../fields/fields";
+import { NO_ASSIGNEE, NO_PROJECT } from "../fields/fields";
 import { createTaskStore, setAppStore } from "../store/store";
 import { createMemoryPersistence } from "../layout/persistence";
 import type { TasksApi } from "../api/tasksApi";
@@ -78,5 +78,34 @@ describe("ListColumn", () => {
     expect([...container.querySelectorAll(".group-head")].map((e) => e.textContent)).toEqual(["Home", "Web", "No project"]);
     expect(container.querySelector("li.task")).not.toHaveClass("draggable");
     useUi.setState({ projectFilter: null, groupByProject: false });
+  });
+
+  it("filters by assignee, alone and together with a project", () => {
+    const { store, group } = setup(false);
+    store.setState({
+      tasks: {
+        "a1:t1": mk("t1", "needsAction", "Alpha"),
+        "a1:t2": mk("t2", "needsAction", "Beta"),
+        "a1:t3": mk("t3", "needsAction", "Gamma"),
+      },
+    });
+    store.getState().setTaskFields("a1:t1", { project: "Web", assignee: "Ann" });
+    store.getState().setTaskFields("a1:t2", { project: "Home", assignee: "ann" });
+    useUi.setState({ projectFilter: null, assigneeFilter: "Ann", groupByProject: false });
+    render(<ListColumn group={group} />);
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    expect(screen.getByText("Beta")).toBeInTheDocument();
+    expect(screen.queryByText("Gamma")).toBeNull();
+    cleanup();
+    useUi.setState({ projectFilter: "Web" });
+    render(<ListColumn group={group} />);
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    expect(screen.queryByText("Beta")).toBeNull();
+    cleanup();
+    useUi.setState({ projectFilter: null, assigneeFilter: NO_ASSIGNEE });
+    render(<ListColumn group={group} />);
+    expect(screen.getByText("Gamma")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha")).toBeNull();
+    useUi.setState({ assigneeFilter: null });
   });
 });
