@@ -5,13 +5,12 @@ import { dueState, formatDue, todayYmd } from "../lib/dates";
 import { listKey, taskKey } from "../lib/ids";
 import { taskDndId, type DndData } from "../dnd/BoardDnd";
 import Checkbox from "./Checkbox";
-import InlineTitle from "./InlineTitle";
-import TaskMenu from "./TaskMenu";
+import { useUi } from "../store/ui";
 import type { Task } from "../types";
 
 export default function TaskItem({ task, depth, dotColor }: { task: Task; depth: number; dotColor?: string }) {
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
-  const updateTask = useTaskStore((s) => s.updateTask);
+  const openModal = useUi((s) => s.open);
   const key = taskKey(task.accountId, task.id);
   const pending = task.id.startsWith("tmp:");
   const done = task.status === "completed";
@@ -39,6 +38,10 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
       ref={setNodeRef}
       className={`task${dragOff ? "" : " draggable"}${done ? " done" : ""}${isDragging ? " dragging" : ""}`}
       onPointerDown={dragOff ? undefined : onRowPointerDown}
+      onClick={(e) => {
+        if (pending || (e.target as HTMLElement).closest("input, button, .check, .grip")) return;
+        openModal({ kind: "task", taskKey: key });
+      }}
       data-task-key={key}
       data-depth={depth}
       data-pending={pending ? "true" : undefined}
@@ -53,17 +56,25 @@ export default function TaskItem({ task, depth, dotColor }: { task: Task; depth:
         </span>
       )}
       <Checkbox checked={done} disabled={pending} label={task.title} color={dotColor} onChange={() => void toggleComplete(key)} />
-      {pending || done ? (
-        <span className="title">{task.title}</span>
-      ) : (
-        <InlineTitle value={task.title} onSave={(t) => void updateTask(key, { title: t })} />
-      )}
+      <span
+        className="title"
+        role={pending ? undefined : "button"}
+        tabIndex={pending ? undefined : 0}
+        onKeyDown={(e) => {
+          if (!pending && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            e.stopPropagation();
+            openModal({ kind: "task", taskKey: key });
+          }
+        }}
+      >
+        {task.title}
+      </span>
       {task.due && !done && (
         <span className="due" data-due={dueState(task.due, today)}>
           {formatDue(task.due, today)}
         </span>
       )}
-      {!pending && <TaskMenu taskKey={key} />}
     </li>
   );
 }

@@ -20,8 +20,6 @@
 .menu-radios label { display: flex; align-items: center; gap: 6px; }
 .menu-note { padding: 5px 8px; color: var(--fg-muted); }
 
-.task > .icon-btn { opacity: 0; align-self: flex-start; }
-.task:hover > .icon-btn, .task > .icon-btn:focus-visible, .task > .icon-btn[aria-expanded="true"] { opacity: 1; }
 .row-menu { position: sticky; right: 4px; align-self: flex-start; flex: none; }
 
 .settings-panel {

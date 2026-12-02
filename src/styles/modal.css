@@ -29,3 +29,14 @@ select.field-input { appearance: none; padding-right: 28px; background-image: li
 .hint { color: var(--fg-muted); font-size: 0.85rem; }
 .link-btn { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 550; }
 .link-btn:hover { text-decoration: underline; }
+.head-check { display: flex; align-items: center; gap: 8px; }
+.head-check .check { margin-top: 0; }
+.field .inline { display: inline-flex; align-items: center; gap: 8px; }
+.subtasks { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; }
+.subtasks li { display: flex; align-items: center; gap: 10px; padding: 4px 4px; border-radius: 8px; }
+.subtasks li:hover { background: var(--surface-2); }
+.subtasks li .check { margin-top: 0; }
+.subtasks li .sub-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.subtasks li.done .sub-title { text-decoration: line-through; color: var(--fg-muted); }
+.subtasks li .icon-btn { opacity: 0; width: 24px; height: 24px; font-size: 0.85rem; }
+.subtasks li:hover .icon-btn, .subtasks li .icon-btn:focus-visible { opacity: 1; }

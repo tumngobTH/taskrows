@@ -3,6 +3,16 @@ import { createPortal } from "react-dom";
 import { enter, fade, leave } from "../lib/motion";
 import "../styles/modal.css";
 
+const GuardCtx = createContext<(g: boolean) => void>(() => {});
+/** While `dirty`, a click on the backdrop no longer closes the modal (Escape and the buttons still do). */
+export function useModalGuard(dirty: boolean): void {
+  const set = useContext(GuardCtx);
+  useEffect(() => {
+    set(dirty);
+    return () => set(false);
+  }, [dirty, set]);
+}
+
 const CloseCtx = createContext<() => void>(() => {});
 /** Closes the surrounding modal with its exit animation. */
 export const useModalClose = () => useContext(CloseCtx);
@@ -23,6 +33,10 @@ export default function Modal({
   const card = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
+  const guard = useRef(false);
+  const setGuard = useRef((g: boolean) => {
+    guard.current = g;
+  }).current;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -64,11 +78,13 @@ export default function Modal({
 
   return createPortal(
     <CloseCtx.Provider value={close}>
-      <div className="modal-backdrop" ref={backdrop} onMouseDown={(e) => e.target === e.currentTarget && close()} onKeyDown={onKeyDown}>
+      <GuardCtx.Provider value={setGuard}>
+      <div className="modal-backdrop" ref={backdrop} onMouseDown={(e) => e.target === e.currentTarget && !guard.current && close()} onKeyDown={onKeyDown}>
         <div className={`modal${wide ? " wide" : ""}`} ref={card} role="dialog" aria-modal="true" aria-label={title}>
           {children}
         </div>
       </div>
+      </GuardCtx.Provider>
     </CloseCtx.Provider>,
     document.body,
   );
